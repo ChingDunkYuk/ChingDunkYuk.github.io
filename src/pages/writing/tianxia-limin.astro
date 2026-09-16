@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Post from '../../components/Post.astro';
+
+const title = '天下黎民';
+---
+
+<BaseLayout
+  locale="en"
+  path="/writing/tianxia-limin/"
+  title={`${title} — Tung Yuk`}
+  description="A short story two thousand years long — from the Yellow Turbans to a server room. Full text available in Traditional Chinese."
+>
+  <Post locale="en" title={title} date="2026-09">
+    <p>A short story two thousand years long — from the Yellow Turbans to a server room, and the people history never named.</p>
+
+    <p class="closing">Full text available in Traditional Chinese.</p>
+  </Post>
+</BaseLayout>

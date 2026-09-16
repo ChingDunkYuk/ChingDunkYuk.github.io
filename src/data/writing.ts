@@ -10,6 +10,18 @@ export const writing: WritingItem[] = [
   {
     time: { en: '2026-09', 'zh-hk': '2026-09' },
     title: {
+      en: '天下黎民',
+      'zh-hk': '天下黎民',
+    },
+    excerpt: {
+      en: 'A short story two thousand years long — from the Yellow Turbans to a server room, and the people history never named. Full text available in Traditional Chinese.',
+      'zh-hk': '由黃巾之亂一路行到今日嘅機房——一個道長，記低兩千年嚟嗰啲冇留低名嘅人。',
+    },
+    href: '/writing/tianxia-limin/',
+  },
+  {
+    time: { en: '2026-09', 'zh-hk': '2026-09' },
+    title: {
       en: 'Building My Own Little Corner of the Internet',
       'zh-hk': '砌咗個自己嘅互聯網角落',
     },
