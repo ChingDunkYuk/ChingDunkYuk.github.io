@@ -43,6 +43,6 @@ export const projects: Project[] = [
       en: 'building · health · self-tracking',
       'zh-hk': '開發中 · 健康 · 自我追蹤',
     },
-    // repo not public yet — no github field keeps the card inert
+    github: 'https://github.com/ChingDunkYuk/TrainSense',
   },
 ];
