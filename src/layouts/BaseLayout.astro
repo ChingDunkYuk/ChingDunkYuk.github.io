@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import type { ImageMetadata } from 'astro';
 import { getImage } from 'astro:assets';
 import {
   getDict,
@@ -25,10 +26,23 @@ interface Props {
    * Drives canonical/hreflang/OG URLs and the language switch.
    */
   path?: string;
+  ogType?: 'website' | 'article';
+  ogImage?: ImageMetadata;
+  ogImageAlt?: string;
 }
 
-const { locale, title, description, path: pagePath = '/' } = Astro.props;
+const {
+  locale,
+  title,
+  description,
+  path: pagePath = '/',
+  ogType = 'website',
+  ogImage: customOgImage,
+  ogImageAlt = 'Workshop light — a workbench and stool cut by shafts of window light',
+} = Astro.props;
 const t = getDict(locale);
+const ogLocale = locale === 'en' ? 'en_US' : 'zh_HK';
+const ogAlternateLocale = locale === 'en' ? 'zh_HK' : 'en_US';
 
 // Absolute URLs for canonical / hreflang / OG. `site` is set in
 // astro.config.ts; the fallback only keeps the type checker happy.
@@ -52,7 +66,7 @@ const langHrefs: Record<Locale, string> = {
 // Social card image — a build-time 1200×630 crop; it never enters
 // the page DOM, the visible photos are untouched.
 const ogImage = await getImage({
-  src: ogSrc,
+  src: customOgImage ?? ogSrc,
   width: 1200,
   height: 630,
   fit: 'cover',
@@ -88,25 +102,28 @@ const ogImageURL = new URL(ogImage.src, siteUrl).href;
     <meta name="description" content={description ?? t.meta.description} />
     <meta property="og:title" content={title ?? t.meta.title} />
     <meta property="og:description" content={description ?? t.meta.description} />
-    <meta property="og:type" content="website" />
-    <meta property="og:locale" content={locale === 'en' ? 'en' : 'zh_HK' } />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:locale" content={ogLocale} />
     <link rel="canonical" href={canonicalURL} />
     {alternates.map((a) => (
       <link rel="alternate" hreflang={a.hreflang} href={a.href} />
     ))}
-    <link rel="alternate" hreflang="x-default" href={new URL(localeBase.en, siteUrl).href} />
+    <link rel="alternate" hreflang="x-default" href={new URL(localizePath(pagePath, 'en'), siteUrl).href} />
     <link rel="sitemap" href="/sitemap-index.xml" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={site.name}
+      href={new URL(localizePath('/rss.xml', locale), siteUrl).href}
+    />
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:image" content={ogImageURL} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:type" content="image/jpeg" />
-    <meta
-      property="og:image:alt"
-      content="Workshop light — a workbench and stool cut by shafts of window light"
-    />
-    <meta property="og:locale:alternate" content={locale === 'en' ? 'zh_HK' : 'en'} />
+    <meta property="og:image:alt" content={ogImageAlt} />
+    <meta property="og:locale:alternate" content={ogAlternateLocale} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title ?? t.meta.title} />
     <meta name="twitter:description" content={description ?? t.meta.description} />
@@ -115,6 +132,7 @@ const ogImageURL = new URL(ogImage.src, siteUrl).href;
   </head>
 
   <body>
+    <a class="skip-link mono" href="#main-content">{t.header.skipToContent}</a>
     {/* paper ambience — on the light theme, ghost terminal
         one-liners drift slowly up the page, faint as a watermark:
         a session left running behind the paper stock. Fully
@@ -141,7 +159,7 @@ const ogImageURL = new URL(ogImage.src, siteUrl).href;
 
     <Header locale={locale} langHrefs={langHrefs} />
 
-    <main>
+    <main id="main-content">
       <slot />
     </main>
 

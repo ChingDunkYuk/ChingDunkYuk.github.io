@@ -1,7 +1,8 @@
 ---
 import { getDict, type Locale } from '../i18n/config';
 import { photography } from '../data/photography';
-import { Image } from 'astro:assets';
+import type { PhotoSlot } from '../types';
+import { getImage, Image } from 'astro:assets';
 
 interface Props {
   locale: Locale;
@@ -13,9 +14,38 @@ const t = getDict(locale);
 // Frame layout slots (aspect ratios live in the styles below).
 const frameSlots = ['ph-a', 'ph-b', 'ph-c', 'ph-d'];
 
+// Per-slot responsive sizes matching the 6-column desktop grid inside --container (64rem).
+const slotSizes: Record<PhotoSlot, string> = {
+  'ph-a': '(min-width: 64rem) 330px, (min-width: 48rem) 33vw, 100vw',
+  'ph-b': '(min-width: 64rem) 660px, (min-width: 48rem) 66vw, 100vw',
+  'ph-c': '(min-width: 64rem) 495px, (min-width: 48rem) 50vw, 100vw',
+  'ph-d': '(min-width: 64rem) 495px, (min-width: 48rem) 50vw, 100vw',
+};
+
 // Homepage shows the featured shots only — the rest of
 // src/data/photography.ts is reserved for the future page.
 const featuredPhotos = photography.filter((p) => p.featured);
+
+const lightboxItems = await Promise.all(
+  featuredPhotos.map(async (photo, i) => {
+    const full = await getImage({
+      src: photo.src,
+      width: 1920,
+      format: 'webp',
+    });
+    const metaParts = [photo.title, photo.location, photo.year].filter(Boolean);
+    return {
+      index: String(i + 1).padStart(2, '0'),
+      src: full.src,
+      width: full.attributes.width,
+      height: full.attributes.height,
+      alt: photo.alt?.[locale] ?? '',
+      caption: photo.caption[locale],
+      meta: metaParts.join(' · '),
+    };
+  })
+);
+const totalFrames = String(lightboxItems.length).padStart(2, '0');
 ---
 
 <!-- ============ 03 · photography ============ -->
@@ -33,15 +63,22 @@ const featuredPhotos = photography.filter((p) => p.featured);
         featuredPhotos.length > 0 ? (
           featuredPhotos.map((photo, i) => (
             <figure class:list={['ph', 'ph-strip', photo.slot]} role="listitem">
-              <Image
-                class="ph-img"
-                src={photo.src}
-                alt={photo.alt?.[locale] ?? ''}
-                widths={[480, 960, 1440]}
-                sizes="(min-width: 48rem) 50vw, 100vw"
-                loading="lazy"
-                decoding="async"
-              />
+              <button
+                type="button"
+                class="ph-trigger"
+                data-lightbox-open={i}
+                aria-label={`${t.photography.openPhoto}: ${photo.caption[locale]}`}
+              >
+                <Image
+                  class="ph-img"
+                  src={photo.src}
+                  alt={photo.alt?.[locale] ?? ''}
+                  widths={[480, 960, 1440]}
+                  sizes={slotSizes[photo.slot]}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </button>
               <figcaption class="mono">
                 {String(i + 1).padStart(2, '0')} &middot; {photo.caption[locale]}
               </figcaption>
@@ -61,6 +98,60 @@ const featuredPhotos = photography.filter((p) => p.featured);
     </div>
 
     {featuredPhotos.length === 0 && <p class="section-note">{t.photography.note}</p>}
+
+    {
+      featuredPhotos.length > 0 && (
+        <>
+          <dialog class="lightbox" data-lightbox aria-label={t.photography.listLabel}>
+            <div class="lightbox-frame">
+              <div class="lightbox-bar mono">
+                <span class="lightbox-counter">
+                  <span data-lightbox-index>01</span>&hairsp;/&hairsp;{totalFrames}
+                </span>
+                <div class="lightbox-actions">
+                  <button
+                    type="button"
+                    class="lightbox-btn"
+                    data-lightbox-prev
+                    aria-label={t.photography.prevPhoto}
+                  >
+                    &larr;
+                  </button>
+                  <button
+                    type="button"
+                    class="lightbox-btn"
+                    data-lightbox-next
+                    aria-label={t.photography.nextPhoto}
+                  >
+                    &rarr;
+                  </button>
+                  <button
+                    type="button"
+                    class="lightbox-btn"
+                    data-lightbox-close
+                    aria-label={t.photography.closeLightbox}
+                  >
+                    &times;
+                  </button>
+                </div>
+              </div>
+              <figure class="lightbox-figure">
+                <img class="lightbox-img" data-lightbox-img alt="" />
+                <figcaption class="lightbox-caption mono">
+                  <span data-lightbox-caption />
+                  <span class="lightbox-meta" data-lightbox-meta />
+                </figcaption>
+              </figure>
+            </div>
+          </dialog>
+          <script
+            type="application/json"
+            data-lightbox-data
+            set:html={JSON.stringify(lightboxItems).replace(/</g, '\\u003c')}
+          />
+        </>
+      )
+    }
   </div>
 </section>
 
@@ -193,4 +284,198 @@ const featuredPhotos = photography.filter((p) => p.featured);
     color: var(--accent);
     opacity: 0.8;
   }
+
+  .ph-trigger {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: zoom-in;
+    text-align: inherit;
+  }
+
+  .ph-trigger:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* -- darkroom lightbox (native <dialog>) ---------------------------- */
+  .lightbox {
+    width: min(92vw, 72rem);
+    max-width: min(92vw, 72rem);
+    max-height: 92vh;
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface-dim);
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  .lightbox::backdrop {
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  .lightbox-frame {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    max-height: 92vh;
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+
+  .lightbox-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    font-size: var(--text-xs);
+    color: var(--ink-faint);
+    letter-spacing: 0.14em;
+  }
+
+  .lightbox-counter {
+    color: var(--accent);
+  }
+
+  .lightbox-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .lightbox-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    height: 2rem;
+    padding-inline: var(--space-2);
+    border: var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    cursor: pointer;
+    transition:
+      color 160ms var(--ease),
+      border-color 160ms var(--ease);
+  }
+
+  .lightbox-btn:hover,
+  .lightbox-btn:focus-visible {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .lightbox-figure {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0;
+    min-height: 0;
+  }
+
+  .lightbox-img {
+    max-width: 100%;
+    max-height: calc(92vh - 7.5rem);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: var(--radius);
+  }
+
+  .lightbox-caption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2) var(--space-4);
+    font-size: var(--text-xs);
+    letter-spacing: 0.16em;
+    color: var(--ink-soft);
+    text-align: center;
+  }
+
+  .lightbox-meta {
+    color: var(--ink-faint);
+  }
+
+  .lightbox-meta:empty {
+    display: none;
+  }
 </style>
+
+<script>
+  interface LightboxItem {
+    index: string;
+    src: string;
+    width?: number | string;
+    height?: number | string;
+    alt: string;
+    caption: string;
+    meta: string;
+  }
+
+  const dialog = document.querySelector<HTMLDialogElement>('[data-lightbox]');
+  const dataEl = document.querySelector<HTMLScriptElement>('[data-lightbox-data]');
+
+  if (dialog && dataEl?.textContent) {
+    const items = JSON.parse(dataEl.textContent) as LightboxItem[];
+    const imgEl = dialog.querySelector<HTMLImageElement>('[data-lightbox-img]');
+    const indexEl = dialog.querySelector<HTMLElement>('[data-lightbox-index]');
+    const captionEl = dialog.querySelector<HTMLElement>('[data-lightbox-caption]');
+    const metaEl = dialog.querySelector<HTMLElement>('[data-lightbox-meta]');
+    const prevBtn = dialog.querySelector<HTMLButtonElement>('[data-lightbox-prev]');
+    const nextBtn = dialog.querySelector<HTMLButtonElement>('[data-lightbox-next]');
+    const closeBtn = dialog.querySelector<HTMLButtonElement>('[data-lightbox-close]');
+    let current = 0;
+
+    const show = (nextIndex: number) => {
+      if (items.length === 0) return;
+      current = (nextIndex + items.length) % items.length;
+      const item = items[current];
+      if (imgEl) {
+        imgEl.src = item.src;
+        imgEl.alt = item.alt;
+        if (item.width) imgEl.setAttribute('width', String(item.width));
+        if (item.height) imgEl.setAttribute('height', String(item.height));
+      }
+      if (indexEl) indexEl.textContent = item.index;
+      if (captionEl) captionEl.textContent = item.caption;
+      if (metaEl) metaEl.textContent = item.meta;
+    };
+
+    document.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement | null;
+      const trigger = target?.closest<HTMLButtonElement>('[data-lightbox-open]');
+      if (!trigger) return;
+      const idx = Number(trigger.dataset.lightboxOpen ?? '0');
+      show(Number.isFinite(idx) ? idx : 0);
+      if (!dialog.open) dialog.showModal();
+    });
+
+    prevBtn?.addEventListener('click', () => show(current - 1));
+    nextBtn?.addEventListener('click', () => show(current + 1));
+    closeBtn?.addEventListener('click', () => dialog.close());
+
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        show(current - 1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        show(current + 1);
+      }
+    });
+  }
+</script>

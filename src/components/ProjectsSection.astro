@@ -21,25 +21,25 @@ const t = getDict(locale);
     <ul class="project-grid" role="list">
       {
         projects.map((project) => {
-          // no `github` field means "not published yet" — no
-          // external affordances.
-          const href = project.github ?? '#';
-          const external = href !== '#';
+          // no `github` field means "not published yet" — render plain text
+          // with no link or external affordance.
           return (
             <li class="project">
               <h3>
-                <a
-                  href={href}
-                  target={external ? '_blank' : undefined}
-                  rel={external ? 'noopener noreferrer' : undefined}
-                >
-                  {project.title}
-                  {external && (
+                {project.github ? (
+                  <a
+                    href={project.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {project.title}
                     <span class="ext mono" aria-hidden="true">
                       &nearr;
                     </span>
-                  )}
-                </a>
+                  </a>
+                ) : (
+                  project.title
+                )}
               </h3>
               <p class="desc">{project.description[locale]}</p>
               <p class="meta mono">{project.status[locale]}</p>

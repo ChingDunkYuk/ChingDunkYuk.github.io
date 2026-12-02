@@ -22,6 +22,7 @@ export const zhHK: UIStrings = {
     langZh: '繁中',
     themeToLight: '切換淺色主題',
     themeToDark: '切換深色主題',
+    skipToContent: '跳至正文',
   },
 
   hero: {
@@ -48,17 +49,30 @@ export const zhHK: UIStrings = {
   },
 
   // 項目卡片喺 src/data/projects.ts。
-  // 文章條目喺 src/data/writing.ts。
+  // 文章條目喺 src/content/writing/。
 
-  // 文章頁框架——正文喺 src/pages/writing/（同佢嘅 zh-hk 孿生）。
+  // 文章頁框架同歸檔頁——正文喺 src/content/writing/。
   post: {
     backToWriting: '返去文章',
+    allWriting: '所有文章',
+  },
+
+  writing: {
+    indexTitle: '文章',
+    indexDescription: 'Tung Yuk 嘅文章——關於砌嘢、系統運作同埋故仔。',
+    prompt: '$ ls writing/',
+    backHome: '返去首頁',
+    rssLabel: 'rss',
   },
 
   photography: {
     listLabel: '照片',
     frames: ['未曝光', '沖晒中', '漏光', '未影'],
     note: '暗房趕工中——菲林掃描同 contact sheet 稍後登場。',
+    openPhoto: '檢視大圖',
+    closeLightbox: '關閉大圖',
+    prevPhoto: '上一張',
+    nextPhoto: '下一張',
   },
 
   about: {

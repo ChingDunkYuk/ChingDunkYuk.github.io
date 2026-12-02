@@ -13,11 +13,12 @@ Astro 静态个人网站，双语（en / 繁中），部署在 GitHub Pages。
 └── src/
     ├── config/
     │   └── site.ts          # 站点身份：域名 / GitHub / email / logo / 默认语言
-    ├── data/                # ★ 内容都在这里，改内容不用碰组件
+    ├── content.config.ts    # Content Collections schema（writing）
+    ├── content/writing/     # 文章 Markdown 源文件（en/ 与 zh-hk/）
+    ├── data/                # ★ 结构化内容（改项目 / 照片 / 近况不用碰组件）
     │   ├── projects.ts      # 项目卡片
     │   ├── photography.ts   # 照片登记（featured 控制上不上首页）
     │   ├── now.ts           # 「而家搞緊」条目 + 日期戳
-    │   ├── writing.ts       # 文章列表
     │   ├── navigation.ts    # 顶部导航（id + 双语 label + 图标 path）
     │   └── ambient.ts       # 浅色主题的漂浮终端命令（水印层文案）
     ├── i18n/
@@ -26,15 +27,19 @@ Astro 静态个人网站，双语（en / 繁中），部署在 GitHub Pages。
     │   └── zh-hk.ts         # 繁中界面文案
     ├── types/
     │   └── index.ts         # 所有数据文件的 TypeScript 类型
+    ├── utils/
+    │   └── writing.ts       # 读取并排序双语文章集合
     ├── components/          # Header / Footer、六个 section、Home（首页组装）、
-    │                        # Post（文章排版）、LogoEasterEgg（Logo 五连击彩蛋）
+    │                        # Post / WritingArchive / WritingList、LogoEasterEgg
     ├── layouts/
-    │   └── BaseLayout.astro # <head>、菲林边装饰、主题切换、回顶按钮、彩蛋挂载
+    │   └── BaseLayout.astro # <head>、skip-link、菲林边装饰、主题切换、回顶按钮、彩蛋
     ├── pages/
     │   ├── index.astro      # /          （英文首页）
-    │   ├── writing/         # 文章页（英文，一篇一个 .astro）
+    │   ├── rss.xml.ts       # /rss.xml   （英文 RSS）
+    │   ├── writing/         # /writing/ 归档页 + [slug].astro 动态文章路由
     │   ├── zh-hk/index.astro# /zh-hk/    （繁中首页）
-    │   └── zh-hk/writing/   # 文章页（繁中，与英文路径一一对应）
+    │   ├── zh-hk/rss.xml.ts # /zh-hk/rss.xml（繁中 RSS）
+    │   └── zh-hk/writing/   # /zh-hk/writing/ 归档页 + [slug].astro 动态文章路由
     ├── assets/photos/       # 照片源文件（original/ 内的原图不入库）
     └── styles/global.css    # 全局 token（深 / 浅双主题）、reset、公共样式
 ```
@@ -64,8 +69,8 @@ Astro 静态个人网站，双语（en / 繁中），部署在 GitHub Pages。
 **加 / 换照片** → `src/assets/photos/` + `src/data/photography.ts`
 
 1. 原图放 `src/assets/photos/original/`（gitignore，只留在本机）
-2. 跑 `python scripts/watermark.py`——生成带「© by klaus」角标的水印图到 `src/assets/photos/`
-3. 在 `src/data/photography.ts` 导入并登记，`featured: true` 才会出现在首页
+2. 跑 `python scripts/watermark.py`——默认把长边缩放到 ≤ 2400px（可用 `--max-edge` 调整）并生成带「© by klaus」角标的水印图到 `src/assets/photos/`
+3. 在 `src/data/photography.ts` 导入并登记，`featured: true` 才会出现在首页（点击首页照片可用原生 `<dialog>` 暗房灯箱查看大图与元数据）
 
 `slot` 控制桌面端宽度档位：`ph-a` 窄（2/6 列）/ `ph-b` 宽（4/6）/ `ph-c`、`ph-d` 中（3/6）。
 照片保留原始比例，网格行高由行内最高者决定且不会回填——所以**顺序即行**：排在
@@ -74,20 +79,13 @@ Astro 静态个人网站，双语（en / 繁中），部署在 GitHub Pages。
 找匹配行。
 `title` / `location` / `year` 是给将来的独立摄影页预留的，现在不渲染。
 
-**写文章 / 发新文章** → `src/pages/writing/` + `src/data/writing.ts`
+**写文章 / 发新文章** → `src/content/writing/`
 
-发一篇新文章两步：
+文章由 Astro Content Collections（schema 定义在 `src/content.config.ts`）管理，发一篇新文章只需要放 Markdown 文件，首页列表、`/writing/` 归档页、动态文章路由以及双语 RSS（`/rss.xml` 与 `/zh-hk/rss.xml`）会自动生成：
 
-1. 建两个页面：`src/pages/writing/<slug>.astro`（英文）和
-   `src/pages/zh-hk/writing/<slug>.astro`（繁中，路径一一对应）。外壳是
-   BaseLayout——传 `locale` 和 `path`（规范路径，决定 canonical / hreflang /
-   语言切换）以及 `title` / `description`；正文整体塞进 `Post` 组件
-   （props 就 `title`、`date` 两个）。排版由 Post.astro 统一：衬线正文、
-   引用橙色左边线、结尾句橙色、中文自动直立不斜体，文末返回链接指向
-   首页 #writing 锚点（自动带语言）。
-2. 登记：`src/data/writing.ts` 加一条 `{ time, title, excerpt, href }`，
-   两语言各填一份；`href` 填英文版规范路径（如 `'/writing/<slug>/'`），
-   两语言的首页行都会自动变成链接。没有 `href` 的条目保持不可点（草稿位）。
+1. 在 `src/content/writing/en/<slug>.md` 和 `src/content/writing/zh-hk/<slug>.md` 各自新建 Markdown 文件（文件名即 URL `<slug>`）；
+2. 填好 frontmatter：`title`、`date`（如 `'2026-09'`）、`order`（同月排序）、`excerpt`、`description`、`locale`（`'en'` 或 `'zh-hk'`）；
+3. 正文用标准 Markdown 撰写，结尾句可用 `<p class="closing">…</p>` 套用橙色强调样式；排版由 `Post.astro` 统一处理，文末提供返回首页 `#writing` 与 `/writing/` 归档页的链接。
 
 **改导航** → `src/data/navigation.ts`
 
@@ -146,7 +144,8 @@ en.ts 是字典结构的源头，zh-hk.ts 必须逐字段对应（TypeScript 会
 | :--------------------- | :------------------------------------ |
 | `npm install`          | 安装依赖（需要 Node ≥ 22.12）         |
 | `npm run dev`          | 本地开发服务器 `localhost:4321`       |
-| `npm run build`        | 构建到 `./dist/`                      |
+| `npm run check`        | 运行 Astro + TypeScript 类型检查      |
+| `npm run build`        | 类型检查并构建到 `./dist/`            |
 | `npm run preview`      | 本地预览构建产物                      |
 
 ## 部署

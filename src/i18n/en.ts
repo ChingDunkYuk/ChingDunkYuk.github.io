@@ -17,6 +17,7 @@ export const en = {
     langZh: '繁中',
     themeToLight: 'Switch to light theme',
     themeToDark: 'Switch to dark theme',
+    skipToContent: 'Skip to content',
   },
 
   hero: {
@@ -44,18 +45,31 @@ export const en = {
   },
 
   // Project cards live in src/data/projects.ts.
-  // Writing entries live in src/data/writing.ts.
+  // Writing entries live in src/content/writing/.
 
-  // Post page chrome — the article itself lives in
-  // src/pages/writing/ (and its zh-hk twin).
+  // Post page chrome & archive — the articles themselves live in
+  // src/content/writing/.
   post: {
     backToWriting: 'back to writing',
+    allWriting: 'all writing',
+  },
+
+  writing: {
+    indexTitle: 'Writing',
+    indexDescription: "Tung Yuk's writing — notes on building, running systems, and stories.",
+    prompt: '$ ls writing/',
+    backHome: 'back home',
+    rssLabel: 'rss',
   },
 
   photography: {
     listLabel: 'Photos',
     frames: ['unexposed', 'developing', 'light leak', 'not yet shot'],
     note: 'Darkroom in progress — film scans and contact sheets will land here.',
+    openPhoto: 'View full size',
+    closeLightbox: 'Close viewer',
+    prevPhoto: 'Previous photo',
+    nextPhoto: 'Next photo',
   },
 
   about: {

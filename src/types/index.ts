@@ -64,15 +64,6 @@ export interface NowData {
   items: NowItem[];
 }
 
-export interface WritingItem {
-  /** e.g. 'drafting' / '撰寫中', or a real date once posts go live */
-  time: LocalizedString;
-  title: LocalizedString;
-  excerpt: LocalizedString;
-  /** reserved — link to the post once writing goes live */
-  href?: string;
-}
-
 export interface NavItem {
   /** section id — doubles as the anchor href (#now, #projects, …) */
   id: string;

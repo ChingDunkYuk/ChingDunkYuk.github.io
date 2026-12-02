@@ -1,5 +1,5 @@
 ---
-import { getDict, type Locale } from '../i18n/config';
+import { getDict, localizePath, type Locale } from '../i18n/config';
 import { site } from '../config/site';
 
 interface Props {
@@ -16,6 +16,8 @@ const year = new Date().getFullYear();
     <span>&copy; {year} {site.name}</span>
     <span class="footer-links">
       <a href={site.github} rel="me noopener noreferrer" target="_blank">github</a>
+      <span class="dim" aria-hidden="true">&middot;</span>
+      <a href={localizePath('/rss.xml', locale)}>{t.writing.rssLabel}</a>
       <span class="dim" aria-hidden="true">&middot;</span>
       <span class="dim">{t.footer.builtWith}</span>
     </span>

@@ -36,7 +36,11 @@ const upright = locale !== 'en';
         </li>
         <li>
           <span class="k">{t.about.emailLabel}</span>
-          <span class:list={['pending', { upright }]}>{t.about.emailPending}</span>
+          {site.email ? (
+            <a href={`mailto:${site.email}`}>{site.email}</a>
+          ) : (
+            <span class:list={['pending', { upright }]}>{t.about.emailPending}</span>
+          )}
         </li>
       </ul>
     </div>

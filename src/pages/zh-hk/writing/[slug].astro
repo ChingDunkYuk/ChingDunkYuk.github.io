@@ -1,0 +1,35 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Post from '../../../components/Post.astro';
+import { site } from '../../../config/site';
+import { getPostSlug, getWritingByLocale, type WritingEntry } from '../../../utils/writing';
+
+export async function getStaticPaths() {
+  const posts = await getWritingByLocale('zh-hk');
+  return posts.map((post) => ({
+    params: { slug: getPostSlug(post) },
+    props: { post },
+  }));
+}
+
+interface Props {
+  post: WritingEntry;
+}
+
+const { post } = Astro.props;
+const slug = getPostSlug(post);
+const { Content } = await render(post);
+---
+
+<BaseLayout
+  locale="zh-hk"
+  path={`/writing/${slug}/`}
+  title={`${post.data.title} — ${site.name}`}
+  description={post.data.description}
+  ogType="article"
+>
+  <Post locale="zh-hk" title={post.data.title} date={post.data.date}>
+    <Content />
+  </Post>
+</BaseLayout>

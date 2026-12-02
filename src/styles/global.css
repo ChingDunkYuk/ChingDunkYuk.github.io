@@ -137,6 +137,44 @@ a {
   font-family: var(--font-mono);
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 80;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-dim);
+  color: var(--ink);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  font-size: var(--text-xs);
+  text-decoration: none;
+  transform: translateY(-200%);
+  transition: transform 0.16s var(--ease);
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+@keyframes cursor-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
 /* -- shared section pattern (reused by every page) ------------------ */
 .section {
   border-top: var(--border);
